@@ -403,7 +403,7 @@ func TestFeedOverHTTP(t *testing.T) {
 	g.checkFeed(1)
 	items = "<item><title>to</title><guid>2</guid></item>" + items
 	g.checkFeed(1)
-	if f := g.s.Feeds[0]; f.Name != "Blad" || f.URL != sv.URL+"/rss" || f.Fails != 0 || len(g.s.Notes) != 1 || g.s.Notes[0].Text != "Blad: to" {
+	if f := g.s.Feeds[0]; f.Name != "Blad (127.0.0.1)" || f.URL != sv.URL+"/rss" || f.Fails != 0 || len(g.s.Notes) != 1 || g.s.Notes[0].Text != "Blad (127.0.0.1): to" {
 		t.Fatal(f, g.s.Notes)
 	}
 }
@@ -413,5 +413,20 @@ func TestSoundsAreSounds(t *testing.T) {
 		if w := makeSound(k, 100); len(w) < 40000 || string(w[:4]) != "RIFF" {
 			t.Error(k, len(w))
 		}
+	}
+}
+
+func TestWordsCanBeChanged(t *testing.T) {
+	g, _ := newIgor(t)
+	f := &Feed{Words: "bladet", Level: "misc"}
+	list := []entry{{"1", "te", "", ""}, {"2", "mate", "", ""}}
+	g.feedResult(f, "https://www.avis.dk/rss", "Seneste", list, nil)
+	if f.Name != "Seneste (avis.dk)" || f.Hits != 0 || f.Total != 2 {
+		t.Fatal(f)
+	}
+	f.Words = "mate"
+	g.feedResult(f, "https://www.avis.dk/rss", "Seneste", list, nil)
+	if f.Hits != 1 || len(g.s.Notes) != 0 {
+		t.Fatal("new words must not turn old things into news", f, g.s.Notes)
 	}
 }

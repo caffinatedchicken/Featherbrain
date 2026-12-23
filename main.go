@@ -120,6 +120,17 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 			}
 		}
 		return "", nil
+	case "ord":
+		if len(f("words")) > 500 {
+			return "", errors.New("Det er for mange ord.")
+		}
+		for i := range g.s.Feeds {
+			if g.s.Feeds[i].ID == id {
+				g.s.Feeds[i].Words = f("words")
+				go g.checkFeed(id)
+			}
+		}
+		return "Igor læser listen igennem igen.", nil
 	case "aabn":
 		for i := range g.s.Notes {
 			if n := &g.s.Notes[i]; n.ID == id {

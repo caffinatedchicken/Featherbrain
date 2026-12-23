@@ -29,6 +29,8 @@ type Feed struct {
 	Started bool      `json:"started"`
 	Known   []string  `json:"known"`
 	Latest  string    `json:"latest"`
+	Total   int       `json:"total"` // how many the feed holds now
+	Hits    int       `json:"hits"`  // how many of them fit the words
 	Checked time.Time `json:"checked"`
 	Fails   int       `json:"fails"`
 	Detail  string    `json:"detail"`
@@ -324,15 +326,24 @@ func (g *Igor) feedResult(f *Feed, at, name string, list []entry, err error) {
 	f.Fails, f.Detail, f.URL = 0, "", at
 	if f.Name == "" {
 		f.Name = name
+		// many papers call their feed "Latest" or "News"; the address tells whose
+		if u, e := url.Parse(at); e == nil && name != "" && u.Hostname() != "" && !strings.HasSuffix(u.Hostname(), "youtube.com") {
+			f.Name += " (" + strings.TrimPrefix(u.Hostname(), "www.") + ")"
+		}
 	}
 	if f.Name == "" {
 		f.Name = f.Page
 	}
 	var fresh []entry
 	ids := []string{}
+	f.Total, f.Hits = len(list), 0
 	for _, e := range list {
 		ids = append(ids, e.id)
-		if !slices.Contains(f.Known, e.id) && matches(f.Words, e.title+" "+e.text) {
+		if !matches(f.Words, e.title+" "+e.text) {
+			continue
+		}
+		f.Hits++
+		if !slices.Contains(f.Known, e.id) {
 			fresh = append(fresh, e)
 		}
 	}

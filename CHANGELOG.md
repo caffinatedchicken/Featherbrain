@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+Found in the first test: the word filter looked like a place for the name, so Igor would have been silent for ever.
+- The field says what it does, and each source shows how many of its items fit the words right now. None is shown in red
+- Words can be changed afterwards
+- News sources show whose they are: "Latest (paper.dk)", not only "Latest"
+
 ## 0.2.0
 - News from sources you pick yourself: YouTube channels (`@name`), playlists, news sites and RSS. Never a suggestion, and the list ends
 - Only with certain words, or never with others: `yerba, kimsufi, -sport`
