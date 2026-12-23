@@ -315,10 +315,17 @@ func TestReadFeeds(t *testing.T) {
 func TestFindAddress(t *testing.T) {
 	id := "UCabcdefghijklmnopqrstuv"
 	for in, want := range map[string]string{
-		"@teamanden":                            "https://www.youtube.com/@teamanden",
-		"https://www.youtube.com/channel/" + id: ytFeed + id,
-		"youtube.com/playlist?list=PL1":         "https://www.youtube.com/feeds/videos.xml?playlist_id=PL1",
-		"version2.dk/rss":                       "https://version2.dk/rss",
+		"@teamanden":                                    "https://www.youtube.com/@teamanden",
+		"https://www.youtube.com/channel/" + id:         ytFeed + id,
+		"youtube.com/playlist?list=PL1":                 "https://www.youtube.com/feeds/videos.xml?playlist_id=PL1",
+		"https://github.com/heartached/Noctis/releases": "https://github.com/heartached/Noctis/releases.atom",
+		"github.com/a/b.c":                              "https://github.com/a/b.c/releases.atom",
+		"https://github.com/a/b/":                       "https://github.com/a/b/releases.atom",
+		"https://github.com/a/b.git":                    "https://github.com/a/b/releases.atom",
+		"https://github.com/a/b/releases/tag/v1?x=1":    "https://github.com/a/b/releases.atom",
+		"https://github.com/a/b/commits/main.atom":      "https://github.com/a/b/commits/main.atom",
+		"https://github.com/a/b/issues":                 "https://github.com/a/b/issues",
+		"version2.dk/rss":                               "https://version2.dk/rss",
 	} {
 		if got := tidyPage(in); got != want {
 			t.Error(in, got)

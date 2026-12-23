@@ -67,6 +67,7 @@ type xmlFeed struct {
 }
 
 var (
+	reGitHub  = regexp.MustCompile(`(?i)^https?://(?:www\.)?github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?(?:/(?:releases|tags)?(?:/.*)?)?(?:[?#].*)?$`)
 	reMarkup  = regexp.MustCompile(`(?s)<[^>]*>`)
 	reLinkTag = regexp.MustCompile(`(?is)<link\b[^>]*>`)
 	reYTID    = regexp.MustCompile(`(?:"externalId":"|"channelId":"|/channel/|channel_id=)(UC[\w-]{22})`)
@@ -186,6 +187,10 @@ func tidyPage(s string) string {
 	}
 	if !strings.Contains(s, "://") && strings.Contains(s, ".") {
 		s = "https://" + s
+	}
+	// a program on GitHub: go straight to its list of releases
+	if m := reGitHub.FindStringSubmatch(s); m != nil && !strings.HasSuffix(s, ".atom") {
+		return "https://github.com/" + m[1] + "/" + m[2] + "/releases.atom"
 	}
 	if u, e := url.Parse(s); e == nil && strings.HasSuffix(u.Hostname(), "youtube.com") {
 		if l := u.Query().Get("list"); l != "" && u.Path == "/playlist" {
@@ -324,6 +329,7 @@ func (g *Igor) feedResult(f *Feed, at, name string, list []entry, err error) {
 		return
 	}
 	f.Fails, f.Detail, f.URL = 0, "", at
+	name = strings.TrimPrefix(name, "Release notes from ")
 	if f.Name == "" {
 		f.Name = name
 		// many papers call their feed "Latest" or "News"; the address tells whose

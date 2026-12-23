@@ -94,7 +94,7 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 	case "nyt":
 		p := tidyPage(f("page"))
 		if e := webURL(p); e != nil {
-			return "", errors.New("Skriv en adresse, eller @navn for en YouTube-kanal.")
+			return "", errors.New("Skriv en adresse, eller @navn for en YouTube-kanal. Det her kunne Igor ikke bruge: " + p)
 		}
 		l := f("level")
 		if !slices.Contains(levels, l) {
@@ -102,6 +102,11 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		}
 		if len(f("words")) > 500 {
 			return "", errors.New("Det er for mange ord.")
+		}
+		for _, o := range g.s.Feeds {
+			if o.Page == p {
+				return "", errors.New("Den holder Igor allerede øje med.")
+			}
 		}
 		x := Feed{ID: g.id(), Page: p, Words: f("words"), Level: l}
 		g.s.Feeds = append(g.s.Feeds, x)

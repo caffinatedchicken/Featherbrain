@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.2
+- Follow a program on GitHub: paste its address, and Igor goes straight to its releases
+- If something cannot be added, the reason stays under the field
+- The same source cannot be added twice
+
 ## 0.2.1
 Found in the first test: the word filter looked like a place for the name, so Igor would have been silent for ever.
 - The field says what it does, and each source shows how many of its items fit the words right now. None is shown in red
