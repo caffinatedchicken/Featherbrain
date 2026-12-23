@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - run: go test -v -run Live .
+        env:
+          LIVE: https://github.com/heartached/Noctis/releases https://github.com/heartached/Noctis/releases.atom https://github.com/yt-dlp/yt-dlp/releases
       - run: go build -o FeatherBrain.exe .
       - shell: pwsh
         run: .github/popup-test.ps1
