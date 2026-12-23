@@ -59,7 +59,9 @@ Click 87
 Must ((State).reminders.Count -eq 1) 'Om en time saves it for later'
 Must (-not [W]::IsWindowVisible((Popup))) 'gone when all is answered'
 Invoke-RestMethod "$u/api/popop" -Method Post -Body '{}' -Headers @{ 'X-Igor' = '1'; Origin = $u } | Out-Null
-Start-Sleep 2; Shot c1; Click 233
+Start-Sleep 2; Shot c1
+foreach ($k in 1..4) { Invoke-RestMethod "$u/api/popop" -Method Post -Body '{}' -Headers @{ 'X-Igor' = '1'; Origin = $u } | Out-Null; Start-Sleep 2; Shot "d$k" }
+Click 233
 Must (-not [W]::IsWindowVisible((Popup))) 'the trial can be closed'
 Must (-not $p.HasExited) 'Igor is still awake'
 $p.Kill(); Get-Content try\err.txt, try\out.txt

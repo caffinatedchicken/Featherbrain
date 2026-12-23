@@ -136,7 +136,7 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		}
 		return "", errors.New("Den kunne Igor ikke finde.")
 	case "ops":
-		st := Settings{Morning: in["morning"] == "true", Hour: 9, Ntfy: f("ntfy"), Proxy: f("proxy"), Sound: in["sound"] == "true", Popup: in["popup"] == "true"}
+		st := Settings{Morning: in["morning"] == "true", Hour: 9, Ntfy: f("ntfy"), Proxy: f("proxy"), Sound: in["sound"] == "true", Popup: in["popup"] == "true", Volume: g.s.Settings.Volume}
 		fmt.Sscan(in["hour"], &st.Hour)
 		if st.Hour < 0 || st.Hour > 23 {
 			return "", errors.New("Timen skal være mellem 0 og 23.")
@@ -158,13 +158,31 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		if !hasPopup {
 			return "", errors.New("Popoppen findes kun på Windows.")
 		}
-		g.demo = g.now()
-		return "Kig nederst til højre.", nil
-	case "klonk":
-		if g.ring != nil {
-			g.ring()
+		// asked again while it is up: jump ahead, to see him get tired
+		waited := time.Duration(0)
+		if !g.demo.IsZero() {
+			for _, d := range []time.Duration{12 * time.Minute, 40 * time.Minute, 2 * time.Hour, 50 * time.Hour} {
+				if g.now().Sub(g.demo) < d {
+					waited = d
+					break
+				}
+			}
 		}
-		return "Klonk.", nil
+		g.demo = g.now().Add(-waited)
+		return "Kig nederst til højre. Tryk igen, så går tiden hurtigere.", nil
+	case "klonk":
+		if in["volume"] != "" {
+			v := -1
+			fmt.Sscan(in["volume"], &v)
+			if v < 0 || v > 100 {
+				return "", errors.New("Volumen skal være mellem 0 og 100.")
+			}
+			g.s.Settings.Volume = v
+		}
+		if g.ring != nil {
+			g.ring(g.s.Settings.Volume)
+		}
+		return "Bung gung.", nil
 	case "prove":
 		if g.s.Settings.Ntfy == "" {
 			return "", errors.New("Der er ingen telefon at sende til endnu.")

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.3
+- A volume slider, and the knock is clearly louder than before
+- Igor gets tired if you keep him waiting: he catches his breath, finds a chair and some tea, falls asleep, and after a day there are cobwebs
+- Press "Vis den" again while the popup is open to see it
+
 ## 0.1.2
 - A popup for reminders, at the bottom right. It counts up (T+ 03:27) until you answer it
 - Igor keeps himself busy meanwhile: push-ups, pole tennis, football, skipping rope or weights

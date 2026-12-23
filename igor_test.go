@@ -188,7 +188,7 @@ func TestRealFetch(t *testing.T) {
 func TestNudgeOnce(t *testing.T) {
 	g, now := newIgor(t)
 	rings := 0
-	g.ring = func() { rings++ }
+	g.ring = func(int) { rings++ }
 	step := func(d time.Duration, want int) {
 		t.Helper()
 		*now = now.Add(d)
@@ -217,7 +217,7 @@ func TestOldFileGetsSound(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "s.json")
 	os.WriteFile(p, []byte(`{"next":5,"settings":{"morning":false,"hour":7,"ntfy":"","proxy":""}}`), 0600)
 	s, e := load(p)
-	if e != nil || !s.Settings.Sound || s.Settings.Morning || s.Settings.Hour != 7 {
+	if e != nil || !s.Settings.Sound || s.Settings.Morning || s.Settings.Hour != 7 || s.Settings.Volume != 75 {
 		t.Fatalf("%+v %v", s.Settings, e)
 	}
 }
@@ -252,9 +252,44 @@ func TestPopupNote(t *testing.T) {
 }
 
 func TestSportsNeverCrash(t *testing.T) {
-	for s := range sports {
+	for s := range scenes {
 		for i := 0; i < 60; i++ {
-			sportFrame(s, float64(i)*0.173, 0.5)
+			sceneFrame(s, float64(i)*0.173, 0.5)
+		}
+	}
+}
+
+func TestVolume(t *testing.T) {
+	loudest := func(v int) (m int) {
+		w := makeKlonk(v)
+		for i := 44; i < len(w); i += 2 {
+			m = max(m, int(int16(uint16(w[i])|uint16(w[i+1])<<8)))
+		}
+		return
+	}
+	if a, b, c := loudest(0), loudest(50), loudest(100); a != 0 || b < 5000 || c < 30000 {
+		t.Fatal(a, b, c)
+	}
+	g, now := newIgor(t)
+	heard := -1
+	g.ring = func(v int) { heard = v }
+	g.act("klonk", map[string]string{"volume": "40"})
+	g.act("ops", map[string]string{"sound": "true", "hour": "9"})
+	g.s.Reminders = []Reminder{{901, "te", *now, ""}}
+	heard = -1
+	g.reminders()
+	if heard != 40 {
+		t.Fatal("saving the settings must keep the volume, got", heard)
+	}
+	if _, e := g.act("klonk", map[string]string{"volume": "101"}); e == nil {
+		t.Fatal("101")
+	}
+}
+
+func TestIgorGetsTired(t *testing.T) {
+	for d, want := range map[time.Duration]int{0: 2, 9 * time.Minute: 2, 10 * time.Minute: 5, 30 * time.Minute: 6, time.Hour: 7, 23 * time.Hour: 7, 25 * time.Hour: 8} {
+		if got := sceneFor(2, d); got != want {
+			t.Error(d, got, want)
 		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"math"
 	"sort"
+	"time"
 )
 
 // A very small painter: filled shapes with soft edges, nothing else.
@@ -13,6 +14,7 @@ type pt struct{ x, y float64 }
 type canvas struct {
 	img   *image.RGBA
 	scale float64
+	lids  bool // eyes closed
 }
 
 func (c *canvas) poly(p []pt, col color.RGBA) {
@@ -142,6 +144,12 @@ func (c *canvas) bird(x, y, rot, squash float64, look pt) func(float64, float64)
 	put(cWhite, oval(18, -9, 4.5, 4.5))
 	put(cInk, oval(5+look.x*3.2, -8+look.y*3.2, 2.7, 2.7))
 	put(cInk, oval(18+look.x*2, -9+look.y*2, 1.8, 1.8))
+	if c.lids {
+		put(cWing, oval(5, -8, 7, 7))
+		put(cWing, oval(18, -9, 4.7, 4.7))
+		c.line(1.6, cInk, at(-1, -7), at(5, -4.5), at(11, -7))
+		c.line(1.6, cInk, at(14, -8), at(18, -6.3), at(22, -8))
+	}
 	put(cInk, []pt{{12, -3}, {31, 1}, {13, 8}})
 	put(cBeak, []pt{{14, -1}, {28, 1.2}, {14.5, 5.8}})
 	// the stitches
@@ -164,11 +172,34 @@ func (c *canvas) wing(p ...pt) {
 
 const ground = 112.0
 
-var sports = []struct {
-	name string
+type scene struct {
+	says string
 	draw func(*canvas, float64)
-}{
-	{"armbøjninger", pushups}, {"stangtennis", poleTennis}, {"fodbold", football}, {"sjipning", ropes}, {"vægtløftning", weights},
+}
+
+var sports = []scene{
+	{"Igor tager armbøjninger imens", pushups}, {"Igor spiller stangtennis imens", poleTennis},
+	{"Igor spiller fodbold imens", football}, {"Igor sjipper imens", ropes}, {"Igor løfter vægte imens", weights},
+}
+
+// scenes is the sports, then how he is after 10 minutes, half an hour, an hour and a day.
+var scenes = append(sports[:len(sports):len(sports)],
+	scene{"Igor puster lige ud", pant}, scene{"Igor har fundet teen", teaTime},
+	scene{"Igor hviler øjnene", sleep}, scene{"Igor er her endnu", cobweb})
+
+func sceneFor(sport int, waited time.Duration) int {
+	n := len(sports)
+	switch {
+	case waited < 10*time.Minute:
+		return sport
+	case waited < 30*time.Minute:
+		return n
+	case waited < time.Hour:
+		return n + 1
+	case waited < 24*time.Hour:
+		return n + 2
+	}
+	return n + 3
 }
 
 func pushups(c *canvas, t float64) {
@@ -336,14 +367,111 @@ func weights(c *canvas, t float64) {
 	}
 }
 
-// sportFrame paints one picture, 200 by 124 units, t seconds in.
-func sportFrame(which int, t, scale float64) *image.RGBA {
+func pant(c *canvas, t float64) {
+	b := math.Sin(t * 7)
+	x, y := 100.0, ground-29+b*1.2
+	c.leg(pt{x - 8, y + 18}, pt{x - 13, y + 23}, pt{x - 12, ground - 2})
+	c.leg(pt{x + 8, y + 18}, pt{x + 13, y + 23}, pt{x + 12, ground - 2})
+	at := c.bird(x, y, 0.16, 0.94+b*0.05, pt{0.3, 0.9})
+	tip := at(26, 13+b)
+	c.line(5, cInk, at(20, 5), tip)
+	c.line(3.4, rgb(0xe58a8a), at(20, 5), tip)
+	c.wing(at(-6, 7), at(-15, 19))
+	for i := 0.0; i < 3; i++ {
+		d := math.Mod(t*0.8+i/3, 1)
+		s := 1 - 2*math.Mod(i, 2)
+		c.dot(x+s*(16+d*22), y-26-i*2+d*d*40, 2.4*(1-d*0.5), rgb(0x7db8d8))
+	}
+}
+
+func teaTime(c *canvas, t float64) {
+	x, wood := 92.0, rgb(0x8a6242)
+	sip := math.Pow(math.Max(0, math.Sin(t*0.9)), 3)
+	y := ground - 42 + math.Sin(t*1.8)*0.5
+	c.line(5, wood, pt{x - 30, ground - 66}, pt{x - 26, ground - 18}, pt{x - 28, ground - 1})
+	c.line(5, wood, pt{x + 20, ground - 18}, pt{x + 22, ground - 1})
+	c.line(6, wood, pt{x - 26, ground - 18}, pt{x + 22, ground - 18})
+	sw := math.Sin(t*2.2) * 4
+	c.leg(pt{x + 10, y + 20}, pt{x + 28, ground - 20}, pt{x + 30 + sw, ground - 6})
+	c.leg(pt{x + 4, y + 21}, pt{x + 23, ground - 18}, pt{x + 24 - sw, ground - 5})
+	c.lids = sip > 0.35
+	at := c.bird(x, y, -0.04-sip*0.12, 1, pt{0.8, 0.5})
+	c.lids = false
+	cup := pt{x + 47 - sip*9, y + 13 - sip*9}
+	c.dot(cup.x+8, cup.y, 5, cInk)
+	c.dot(cup.x+8, cup.y, 2.6, cBack)
+	c.poly([]pt{{cup.x - 9, cup.y - 8}, {cup.x + 9, cup.y - 8}, {cup.x + 6, cup.y + 8}, {cup.x - 6, cup.y + 8}}, cInk)
+	c.poly([]pt{{cup.x - 7, cup.y - 6.5}, {cup.x + 7, cup.y - 6.5}, {cup.x + 4.6, cup.y + 6.5}, {cup.x - 4.6, cup.y + 6.5}}, rgb(0x7fa66a))
+	c.wing(at(2, 10), pt{cup.x - 10, cup.y + 2})
+	for i := 0.0; i < 2; i++ {
+		var p []pt
+		for k := 0.0; k < 7; k++ {
+			p = append(p, pt{cup.x - 3 + i*6 + math.Sin(t*2.5+k*0.9+i)*1.8, cup.y - 12 - k*2.6})
+		}
+		c.line(1.3, rgb(0x6d727d), p...)
+	}
+}
+
+func sleep(c *canvas, t float64) {
+	b := math.Sin(t * 1.5)
+	x, y := 96.0, ground-22-b*0.8
+	c.leg(pt{x + 12, y + 17}, pt{x + 22, ground - 5}, pt{x + 32, ground - 3})
+	c.leg(pt{x + 6, y + 18}, pt{x + 16, ground - 4}, pt{x + 25, ground - 2})
+	c.lids = true
+	at := c.bird(x, y, 0.3, 0.95+b*0.04, pt{})
+	c.lids = false
+	c.wing(at(-9, 6), at(6, 14))
+	for i := 0.0; i < 3; i++ {
+		d := math.Mod(t*0.28+i/3, 1)
+		s := 3 + d*5
+		p := pt{x + 34 + d*30 + math.Sin(d*7)*3, y - 18 - d*52}
+		w := 2.2 * math.Min(1, 4*(1-d))
+		c.line(w, cBeak, pt{p.x - s, p.y - s}, pt{p.x + s, p.y - s}, pt{p.x - s, p.y + s}, pt{p.x + s, p.y + s})
+	}
+}
+
+func cobweb(c *canvas, t float64) {
+	sleep(c, t)
+	web := rgb(0x8d919b)
+	var ends []pt
+	for i := 0.0; i < 5; i++ {
+		s, k := math.Sincos(i / 4 * math.Pi / 2)
+		e := pt{k * 78, s * 78}
+		if i == 3 {
+			e = pt{75, ground - 40} // one thread reaches Igor
+		}
+		ends = append(ends, e)
+		c.line(0.9, web, pt{0, 0}, e)
+	}
+	for r := 0.25; r < 1; r += 0.24 {
+		for i := 1; i < len(ends); i++ {
+			a, b := ends[i-1], ends[i]
+			c.line(0.8, web, pt{a.x * r, a.y * r}, pt{(a.x + b.x) * r * 0.45, (a.y + b.y) * r * 0.45}, pt{b.x * r, b.y * r})
+		}
+	}
+	y := 38 + math.Sin(t*0.8)*14
+	x := 168 + math.Sin(t*1.3)*2
+	c.line(0.9, web, pt{168, 0}, pt{x, y})
+	for i := -1.5; i < 2; i++ {
+		for _, s := range []float64{-1, 1} {
+			c.line(1.3, web, pt{x, y + i}, pt{x + s*7, y + i*3 - 3}, pt{x + s*10, y + i*3.6 + 3 + math.Sin(t*5+i)})
+		}
+	}
+	c.dot(x, y, 5, rgb(0x6b5a78))
+	c.dot(x-1.7, y+1, 1.5, cWhite)
+	c.dot(x+1.7, y+1, 1.5, cWhite)
+	c.dot(x-1.7, y+1.4, 0.7, cInk)
+	c.dot(x+1.7, y+1.4, 0.7, cInk)
+}
+
+// sceneFrame paints one picture, 200 by 124 units, t seconds in.
+func sceneFrame(which int, t, scale float64) *image.RGBA {
 	img := image.NewRGBA(image.Rect(0, 0, int(200*scale), int(124*scale)))
 	for i := 0; i < len(img.Pix); i += 4 {
 		img.Pix[i], img.Pix[i+1], img.Pix[i+2], img.Pix[i+3] = cBack.R, cBack.G, cBack.B, 255
 	}
-	c := &canvas{img, scale}
+	c := &canvas{img: img, scale: scale}
 	c.poly([]pt{{0, ground}, {200, ground}, {200, 124}, {0, 124}}, cFloor)
-	sports[which%len(sports)].draw(c, t)
+	scenes[which%len(scenes)].draw(c, t)
 	return img
 }

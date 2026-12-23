@@ -21,7 +21,7 @@ type Igor struct {
 	now  func() time.Time
 	busy sync.Map
 	push func(topic, proxy, text string) error
-	ring func()
+	ring func(vol int)
 	demo time.Time // a trial popup, not a real reminder
 }
 
@@ -46,7 +46,7 @@ func (g *Igor) say(kind, text string) {
 // call makes the sound and tells the phone, if they are turned on.
 func (g *Igor) call(text string) {
 	if g.s.Settings.Sound && g.ring != nil {
-		g.ring()
+		g.ring(g.s.Settings.Volume)
 	}
 	if t := g.s.Settings.Ntfy; t != "" && g.push != nil {
 		p := g.s.Settings.Proxy

@@ -168,7 +168,8 @@ func (p *popWin) paint() {
 	b := max(p.px(2), 1)
 	fill(dc, rect{b, b, p.w - b, p.h - b}, 0x20232a)
 
-	img := sportFrame(p.sport, time.Since(p.begun).Seconds(), p.scale*1.5)
+	now := sceneFor(p.sport, time.Since(p.note.At))
+	img := sceneFrame(now, time.Since(p.begun).Seconds(), p.scale*1.5)
 	pix := img.Pix
 	for i := 0; i < len(pix); i += 4 {
 		pix[i], pix[i+2] = pix[i+2], pix[i]
@@ -180,7 +181,7 @@ func (p *popWin) paint() {
 
 	write(dc, p.big, tplus(time.Since(p.note.At)), p.box(10, 196, 310, 238), 0xe5b454, dtCenter|dtOne)
 	write(dc, p.text, p.note.Text, p.box(18, 240, 302, 292), 0xece8df, dtCenter|dtWrap)
-	under := "Igor tager " + sports[p.sport].name + " imens"
+	under := scenes[now].says
 	if p.more > 0 {
 		under = fmt.Sprintf("og %d mere bagefter", p.more)
 	}

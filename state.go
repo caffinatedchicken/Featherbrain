@@ -62,6 +62,7 @@ type Settings struct {
 	Proxy   string `json:"proxy"`
 	Sound   bool   `json:"sound"`
 	Popup   bool   `json:"popup"`
+	Volume  int    `json:"volume"`
 }
 
 type State struct {
@@ -92,7 +93,7 @@ func dataPath() string {
 }
 
 func load(path string) (State, error) {
-	s := State{Next: 1, Settings: Settings{Morning: true, Hour: 9, Sound: true, Popup: true}}
+	s := State{Next: 1, Settings: Settings{Morning: true, Hour: 9, Sound: true, Popup: true, Volume: 75}}
 	b, e := os.ReadFile(path)
 	if os.IsNotExist(e) || e == nil && len(b) == 0 {
 		return s, nil
