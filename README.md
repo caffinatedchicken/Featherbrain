@@ -16,6 +16,7 @@ The exe is not signed, so Windows may warn or block it. You can build it yoursel
 | | |
 |---|---|
 | **Husk** | Reminders in plain Danish: `læse i aften`, `om 20 min te`, `24/12 kl 9 rødkål` |
+| **Popop** | A reminder counts up at the bottom right until you answer it, while Igor exercises |
 | **Servere** | Looks every 5 minutes. Tells you after two failures in a row |
 | **Prisvagt** | Looks twice a day at the products you choose and remembers the price |
 | **Morgenbrev** | One short summary a day, if you want it |

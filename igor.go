@@ -22,6 +22,7 @@ type Igor struct {
 	busy sync.Map
 	push func(topic, proxy, text string) error
 	ring func()
+	demo time.Time // a trial popup, not a real reminder
 }
 
 func (g *Igor) id() int { g.s.Next++; return g.s.Next }
@@ -377,6 +378,44 @@ func (g *Igor) nudge() {
 		g.call("Bare et lille prik, Mester: " + strings.Join(texts, " · "))
 		g.persist()
 	}
+}
+
+const demoID = -1
+
+// waiting gives the oldest reminder nobody has answered, and how many more there are.
+func (g *Igor) waiting() (n Note, more int, ok bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !g.demo.IsZero() {
+		return Note{ID: demoID, At: g.demo, Text: "Bare en prøve, Mester"}, 0, true
+	}
+	if !g.s.Settings.Popup {
+		return
+	}
+	for _, x := range g.s.Notes {
+		if x.Kind != "husk" || x.Seen {
+			continue
+		}
+		if ok {
+			more++
+			continue
+		}
+		n, ok = x, true
+		n.Text = strings.TrimPrefix(n.Text, "Mester ville huske: ")
+	}
+	return
+}
+
+// tplus writes how long something has waited, like a rocket launch.
+func tplus(d time.Duration) string {
+	s := max(int(d.Seconds()), 0)
+	if s >= 86400 {
+		return fmt.Sprintf("T+ %dd %02d:%02d:%02d", s/86400, s/3600%24, s/60%60, s%60)
+	}
+	if s >= 3600 {
+		return fmt.Sprintf("T+ %d:%02d:%02d", s/3600, s/60%60, s%60)
+	}
+	return fmt.Sprintf("T+ %02d:%02d", s/60, s%60)
 }
 
 func (g *Igor) brief() {

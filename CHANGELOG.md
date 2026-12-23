@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.2
+- A popup for reminders, at the bottom right. It counts up (T+ 03:27) until you answer it
+- Igor keeps himself busy meanwhile: push-ups, pole tennis, football, skipping rope or weights
+- It never takes the keyboard from what you are doing, can be dragged away, and can be turned off
+
 ## 0.1.1
 Found in the first test: a reminder came on time, and nobody noticed.
 - Igor knocks (klonk) when he says something, also when the page is closed. Can be turned off

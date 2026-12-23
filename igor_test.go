@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -218,5 +219,42 @@ func TestOldFileGetsSound(t *testing.T) {
 	s, e := load(p)
 	if e != nil || !s.Settings.Sound || s.Settings.Morning || s.Settings.Hour != 7 {
 		t.Fatalf("%+v %v", s.Settings, e)
+	}
+}
+
+func TestPopupNote(t *testing.T) {
+	g, now := newIgor(t)
+	g.s.Reminders = []Reminder{{901, "te", *now, ""}, {902, "bog", *now, ""}}
+	g.reminders()
+	n, more, ok := g.waiting()
+	if !ok || more != 1 || n.Text != "te" {
+		t.Fatal(n, more, ok)
+	}
+	g.act("igen", map[string]string{"id": fmt.Sprint(n.ID)})
+	if n, more, _ = g.waiting(); more != 0 || n.Text != "bog" || len(g.s.Reminders) != 1 {
+		t.Fatal(n, more, g.s.Reminders)
+	}
+	g.demo = *now
+	n, _, _ = g.waiting()
+	g.act("set", map[string]string{"id": fmt.Sprint(n.ID)})
+	if n, _, ok = g.waiting(); !ok || n.Text != "bog" {
+		t.Fatal("the trial must not answer a real reminder")
+	}
+	g.s.Settings.Popup = false
+	if _, _, ok = g.waiting(); ok {
+		t.Fatal("turned off")
+	}
+	for d, w := range map[time.Duration]string{-time.Second: "T+ 00:00", 207 * time.Second: "T+ 03:27", 3727 * time.Second: "T+ 1:02:07", 90061 * time.Second: "T+ 1d 01:01:01"} {
+		if tplus(d) != w {
+			t.Error(d, tplus(d))
+		}
+	}
+}
+
+func TestSportsNeverCrash(t *testing.T) {
+	for s := range sports {
+		for i := 0; i < 60; i++ {
+			sportFrame(s, float64(i)*0.173, 0.5)
+		}
 	}
 }

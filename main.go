@@ -46,6 +46,10 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	defer g.persist()
+	if id == demoID && (what == "set" || what == "igen") {
+		g.demo = time.Time{}
+		return "", nil
+	}
 	switch what {
 	case "server":
 		a := f("addr")
@@ -132,7 +136,7 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		}
 		return "", errors.New("Den kunne Igor ikke finde.")
 	case "ops":
-		st := Settings{Morning: in["morning"] == "true", Hour: 9, Ntfy: f("ntfy"), Proxy: f("proxy"), Sound: in["sound"] == "true"}
+		st := Settings{Morning: in["morning"] == "true", Hour: 9, Ntfy: f("ntfy"), Proxy: f("proxy"), Sound: in["sound"] == "true", Popup: in["popup"] == "true"}
 		fmt.Sscan(in["hour"], &st.Hour)
 		if st.Hour < 0 || st.Hour > 23 {
 			return "", errors.New("Timen skal være mellem 0 og 23.")
@@ -150,6 +154,12 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		}
 		g.s.Settings = st
 		return "Gemt.", nil
+	case "popop":
+		if !hasPopup {
+			return "", errors.New("Popoppen findes kun på Windows.")
+		}
+		g.demo = g.now()
+		return "Kig nederst til højre.", nil
 	case "klonk":
 		if g.ring != nil {
 			g.ring()
@@ -257,6 +267,7 @@ func main() {
 			time.Sleep(15 * time.Second)
 		}
 	}()
+	go popup(g)
 	fmt.Printf("Feather Brain %s\nIgor er vågen: http://%s\nHuskeseddel: %s\nLuk vinduet, så går Igor i seng.\n", version, host, path)
 	if !*quiet {
 		openBrowser("http://" + host)
