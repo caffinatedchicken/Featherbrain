@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Igor</title>
+<style>
+:root{--bg:#16181d;--card:#20232a;--line:#343944;--ink:#ece8df;--dim:#a5a79f;--gold:#e5b454;--good:#7fc08a;--bad:#ee8672}
+@media(prefers-color-scheme:light){:root{--bg:#f5f2ea;--card:#fff;--line:#d9d4c7;--ink:#24262b;--dim:#62645f;--gold:#8a5a00;--good:#2c7440;--bad:#b23a22}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 70px}
+header{display:flex;gap:16px;align-items:center;margin-bottom:22px}header svg{width:76px;flex:none}
+h1{font-size:28px;margin:0;line-height:1.2}#mood{color:var(--dim);margin:2px 0 0}
+h2{font-size:19px;margin:0 0 10px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text],input[type=number]{flex:1 1 170px;min-width:0;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+input::placeholder{color:var(--dim);opacity:1}
+button{font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer}
+button.go{background:var(--gold);border-color:var(--gold);color:var(--bg);font-weight:600}
+button:hover{border-color:var(--gold)}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+ul{list-style:none;margin:12px 0 0;padding:0}li{display:flex;gap:12px;align-items:center;border-top:1px solid var(--line);padding:10px 0}
+li:last-child{padding-bottom:0}li>div{flex:1;min-width:0;overflow-wrap:anywhere}li button{padding:4px 10px;font-size:15px;flex:none}
+small{display:block;color:var(--dim);font-size:15px}.oppe{color:var(--good)}.nede{color:var(--bad)}
+.empty{color:var(--dim);margin:12px 0 0}li.old{color:var(--dim)}li svg{flex:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}.top h2{margin:0}
+#msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:92vw}#msg:empty{display:none}
+label{display:block;margin:12px 0 4px}label.row{display:flex;gap:8px;align-items:center}summary{cursor:pointer;font-weight:600;font-size:19px}
+#ops{display:block}#ops input[type=text]{width:100%}#ops input[type=number]{width:90px;flex:none}#ops .btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+</style></head><body><main>
+<header>
+<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M20 62q0-34 30-36 22 0 26 24l10-8q4 44-34 46-32 0-32-26z" fill="#ece8df" stroke="#555" stroke-width="2"/><path d="M38 28l2-13 8 8 7-11 5 13 9-4-5 12z" fill="#c9503c"/><circle cx="40" cy="44" r="8" fill="#fff" stroke="#333" stroke-width="2"/><circle cx="41" cy="45" r="3"/><circle cx="58" cy="42" r="5" fill="#fff" stroke="#333" stroke-width="2"/><circle cx="58" cy="43" r="2"/><path d="M43 54l12-2-7 11z" fill="#e5b454" stroke="#8a5a00"/><path d="M26 66l14 6m-11-9l-2 7m7-4l-2 7" stroke="#666" stroke-width="2"/><path d="M42 87v8m16-9v9" stroke="#e5b454" stroke-width="4"/></svg>
+<div><h1>Igor</h1><p id="mood">Igor vågner …</p></div></header>
+
+<section><div class="top"><h2>Igor siger</h2><button id="seen">Alt er set</button></div><ul id="notes"></ul></section>
+<section><h2>Husk</h2><form data-do="husk"><input type="text" name="text" aria-label="Hvad skal Igor huske" placeholder="tandlæge torsdag 10" autocomplete="off" maxlength="300"><button class="go">Husk det</button></form><ul id="reminders"></ul></section>
+<section><div class="top"><h2>Servere</h2><button id="round">Gå en runde</button></div><form data-do="server" style="margin-top:10px"><input type="text" name="name" aria-label="Navn" placeholder="Ampache" autocomplete="off"><input type="text" name="addr" aria-label="Adresse" placeholder="https://… eller server.dk:22" autocomplete="off"><button class="go">Hold øje</button></form><ul id="servers"></ul></section>
+<section><h2>Prisvagt</h2><form data-do="pris"><input type="text" name="url" aria-label="Link til varen" placeholder="Link til varen" autocomplete="off"><input type="text" name="target" inputmode="decimal" aria-label="Sig til under denne pris" placeholder="Sig til under (valgfrit)" autocomplete="off"><button class="go">Hold øje</button></form><ul id="items"></ul></section>
+<section><details><summary>Indstillinger</summary><form id="ops">
+<label class="row"><input type="checkbox" name="morning"> Morgenbrev én gang om dagen, fra kl. <input type="number" name="hour" min="0" max="23" aria-label="Time for morgenbrev"></label>
+<label for="n">Telefon (ntfy)</label><input type="text" id="n" name="ntfy" placeholder="https://ntfy.sh/et-langt-hemmeligt-navn" autocomplete="off"><small>Alle, der kender navnet, kan læse beskederne. Vælg noget langt, eller brug din egen server. Tomt betyder, at intet sendes.</small>
+<label for="p">Proxy</label><input type="text" id="p" name="proxy" placeholder="socks5://127.0.0.1:3686" autocomplete="off"><small>Så går Igors opslag gennem Cluckify. Undtagelse: server.dk:22 bliver altid tjekket direkte.</small>
+<div class="btns"><button class="go">Gem</button><button type="button" id="ding">Prøv telefonen</button><button type="button" id="bell">Beskeder på skærmen</button></div></form></details></section>
+</main><div id="msg" role="status"></div>
+<script>
+const $=q=>document.querySelector(q),el=(t,x,c)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(c)e.className=c;return e};
+let timer,opsLoaded=false,maxNote=null;
+const toast=t=>{$('#msg').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('#msg').textContent='',5000)};
+async function act(what,data={}){try{const r=await fetch('/api/'+what,{method:'POST',headers:{'X-Igor':'1','Content-Type':'application/json'},body:JSON.stringify(data)});const j=await r.json();if(j.error||j.ok)toast(j.error||j.ok);await draw();setTimeout(draw,1500);return !j.error}catch{toast('Igor svarer ikke. Er vinduet lukket?');return false}}
+const zero=t=>!t||t.startsWith('0001');
+const day=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+function when(t){const d=new Date(t),n=Math.round((day(d)-day(new Date()))/864e5),k=d.toLocaleTimeString('da-DK',{hour:'2-digit',minute:'2-digit'}).replace('.',':');
+ const w=n==0?'i dag':n==1?'i morgen':n==-1?'i går':d.toLocaleDateString('da-DK',{weekday:n>0&&n<7?'long':undefined,day:'numeric',month:'long',year:d.getFullYear()!=new Date().getFullYear()?'numeric':undefined});return w+' kl. '+k}
+const kr=(p,c)=>p.toLocaleString('da-DK',{minimumFractionDigits:2,maximumFractionDigits:2})+(c?' '+c:'');
+const btn=(t,f,label)=>{const b=el('button',t);if(label)b.setAttribute('aria-label',label);b.onclick=f;return b};
+function list(id,rows,empty,f){const u=$(id);u.replaceChildren(...rows.map(f));let p=u.nextElementSibling;if(!rows.length){if(!p||p.className!='empty')u.after(el('p',empty,'empty'))}else if(p&&p.className=='empty')p.remove()}
+function row(main,sub,cls){const li=el('li'),d=el('div',main);if(sub){d.append(el('small',sub,cls))}li.append(d);return li}
+function spark(h){const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg');s.setAttribute('width',90);s.setAttribute('height',30);s.setAttribute('aria-hidden','true');const v=h.slice(-60).map(p=>p.price),a=Math.min(...v),b=Math.max(...v),l=document.createElementNS(n,'polyline');l.setAttribute('points',v.map((p,i)=>(3+i*84/(v.length-1))+','+(b==a?15:26-(p-a)/(b-a)*22)).join(' '));l.setAttribute('fill','none');l.setAttribute('stroke','currentColor');l.setAttribute('stroke-width','2');s.append(l);return s}
+async function draw(){let s;try{s=await(await fetch('/api/state')).json()}catch{$('#mood').textContent='Igor sover. Start ham igen, så er han her.';return}
+ const notes=(s.notes||[]).slice().reverse(),un=notes.filter(n=>!n.seen).length,down=(s.servers||[]).filter(x=>x.state=='nede').length;
+ document.title=(un?'('+un+') ':'')+'Igor';
+ $('#mood').textContent=down?'Mester bør se på serverne.':un?'Igor har noget på hjerte.':'Alt er roligt, Mester.';
+ $('#seen').hidden=!un;
+ const top=notes.length?notes[0].id:0;if(maxNote!==null&&window.Notification&&Notification.permission=='granted')notes.filter(n=>n.id>maxNote).forEach(n=>new Notification('Igor',{body:n.text}));maxNote=top;
+ list('#notes',notes.slice(0,12),'Ingenting. Igor står bare her.',n=>{const li=row(n.text,when(n.at));if(n.seen)li.className='old';else{if(n.kind=='husk')li.append(btn('Om en time',()=>act('igen',{id:''+n.id})));li.append(btn('Set',()=>act('set',{id:''+n.id})))}return li});
+ list('#reminders',(s.reminders||[]).slice().sort((a,b)=>new Date(a.at)-new Date(b.at)),'Intet at huske lige nu.',r=>{const li=row(r.text,when(r.at)+(r.repeat=='dag'?', hver dag':r.repeat=='uge'?', hver uge':''));li.append(btn('Glem',()=>act('slet',{id:''+r.id}),'Glem '+r.text));return li});
+ list('#servers',s.servers||[],'Ingen servere endnu.',x=>{let t=x.state=='nede'?'Nede: '+x.detail:x.fails?'Svarede ikke, Igor prøver igen om lidt: '+x.detail:x.state?'Oppe, '+x.detail:'Igor er på vej derhen';if(!zero(x.expires))t+='. Certifikat til '+new Date(x.expires).toLocaleDateString('da-DK');const li=row(x.name,t,x.state=='nede'?'nede':x.state=='oppe'&&!x.fails?'oppe':'');li.append(btn('Slip',()=>act('slet',{id:''+x.id}),'Hold op med '+x.name));return li});
+ list('#items',s.items||[],'Ingen varer endnu.',x=>{const h=x.history||[],p=h.length?h[h.length-1].price:null,lo=h.length?Math.min(...h.map(q=>q.price)):0;let t=p==null?(x.detail||'Igor er på vej derhen'):kr(p,x.currency)+(h.length>1?', lavest set '+kr(lo,x.currency):'')+(x.target?', din grænse '+kr(x.target,x.currency):'')+(x.detail?'. '+x.detail:'');const li=row('',t,x.detail?'nede':'');const a=el('a',x.name||x.url);a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.style.color='inherit';li.firstChild.prepend(a);if(h.length>1)li.append(spark(h));li.append(btn('Slip',()=>act('slet',{id:''+x.id}),'Hold op med '+(x.name||x.url)));return li});
+ if(!opsLoaded){const f=$('#ops');f.morning.checked=s.settings.morning;f.hour.value=s.settings.hour;f.ntfy.value=s.settings.ntfy;f.proxy.value=s.settings.proxy;opsLoaded=true}}
+document.querySelectorAll('form[data-do]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(await act(f.dataset.do,Object.fromEntries(new FormData(f))))f.reset()});
+$('#ops').onsubmit=e=>{e.preventDefault();const f=e.target;act('ops',{morning:''+f.morning.checked,hour:f.hour.value,ntfy:f.ntfy.value,proxy:f.proxy.value})};
+$('#seen').onclick=()=>act('set',{id:'0'});$('#round').onclick=()=>act('kig');$('#ding').onclick=()=>act('prove');
+$('#bell').onclick=async()=>toast(window.Notification&&await Notification.requestPermission()=='granted'?'Så siger Igor til, mens siden er åben.':'Browseren sagde nej.');
+draw();setInterval(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest('li')))draw()},5000);
+</script></body></html>
