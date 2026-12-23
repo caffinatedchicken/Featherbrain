@@ -32,6 +32,6 @@ The page is in Danish for now. English is planned.
 - Your list is in `igor-data.json` next to the program. It is **not encrypted** yet.
 - With a proxy set, web lookups go through it and stop if it is down. `host:port` checks always go direct.
 
-Where this is going: [VISION.md](VISION.md). Most of that is not built yet.
+Where this is going: [ROADMAP.md](ROADMAP.md) and [VISION.md](VISION.md). Most of that is not built yet.
 
 GPLv3. Part of the BAWK Collective.
