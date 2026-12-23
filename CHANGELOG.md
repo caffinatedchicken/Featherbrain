@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+- News from sources you pick yourself: YouTube channels (`@name`), playlists, news sites and RSS. Never a suggestion, and the list ends
+- Only with certain words, or never with others: `yerba, kimsufi, -sport`
+- You choose how each one tells you: quiet, a pling, a bawk, or "I am waiting for it", which gets the knock and the popup
+- What was there before you added a source is not news
+
 ## 0.1.4
 - After ten minutes, together with the extra knock, Igor stands right up against the glass with a sign: HALLO?
 

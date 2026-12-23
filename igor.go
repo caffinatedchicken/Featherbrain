@@ -21,7 +21,8 @@ type Igor struct {
 	now  func() time.Time
 	busy sync.Map
 	push func(topic, proxy, text string) error
-	ring func(vol int)
+	ring func(sound string, vol int)
+	open func(u string)
 	demo time.Time // a trial popup, not a real reminder
 }
 
@@ -35,18 +36,33 @@ func (g *Igor) persist() {
 }
 
 // say must be called with the lock held.
-func (g *Igor) say(kind, text string) {
-	g.s.Notes = append(g.s.Notes, Note{ID: g.id(), At: g.now(), Kind: kind, Text: text})
-	if n := len(g.s.Notes); n > 200 {
-		g.s.Notes = g.s.Notes[n-200:]
+func (g *Igor) say(kind, text string) { g.tell(Note{Kind: kind, Text: text}, "bung") }
+
+// waits: the note stays on top, and in the popup, until it is answered.
+func (n Note) waits() bool {
+	return !n.Seen && (n.Kind == "husk" || n.Kind == "nyt" && n.Level == "vent")
+}
+
+// tell writes a note. Without a sound it is quiet, on the phone too.
+func (g *Igor) tell(n Note, sound string) {
+	n.ID, n.At = g.id(), g.now()
+	g.s.Notes = append(g.s.Notes, n)
+	for i := 0; len(g.s.Notes) > 200 && i < len(g.s.Notes); { // the oldest go, but never one that waits
+		if g.s.Notes[i].waits() {
+			i++
+			continue
+		}
+		g.s.Notes = append(g.s.Notes[:i], g.s.Notes[i+1:]...)
 	}
-	g.call(text)
+	if sound != "" {
+		g.call(n.Text, sound)
+	}
 }
 
 // call makes the sound and tells the phone, if they are turned on.
-func (g *Igor) call(text string) {
+func (g *Igor) call(text, sound string) {
 	if g.s.Settings.Sound && g.ring != nil {
-		g.ring(g.s.Settings.Volume)
+		g.ring(sound, g.s.Settings.Volume)
 	}
 	if t := g.s.Settings.Ntfy; t != "" && g.push != nil {
 		p := g.s.Settings.Proxy
@@ -366,7 +382,7 @@ func (g *Igor) nudge() {
 	var texts []string
 	for i := range g.s.Notes {
 		n := &g.s.Notes[i]
-		if n.Kind != "husk" || n.Seen || n.Nudged || now.Sub(n.At) < 10*time.Minute {
+		if !n.waits() || n.Nudged || now.Sub(n.At) < 10*time.Minute {
 			continue
 		}
 		n.Nudged = true
@@ -375,7 +391,7 @@ func (g *Igor) nudge() {
 		}
 	}
 	if len(texts) > 0 {
-		g.call("Bare et lille prik, Mester: " + strings.Join(texts, " · "))
+		g.call("Bare et lille prik, Mester: "+strings.Join(texts, " · "), "bung")
 		g.persist()
 	}
 }
@@ -393,7 +409,7 @@ func (g *Igor) waiting() (n Note, more int, ok bool) {
 		return
 	}
 	for _, x := range g.s.Notes {
-		if x.Kind != "husk" || x.Seen {
+		if !x.waits() {
 			continue
 		}
 		if ok {
@@ -426,7 +442,7 @@ func (g *Igor) brief() {
 	}
 	g.s.LastBrief = day
 	defer g.persist()
-	if len(g.s.Servers)+len(g.s.Reminders)+len(g.s.Items) == 0 {
+	if len(g.s.Servers)+len(g.s.Reminders)+len(g.s.Items)+len(g.s.Feeds) == 0 {
 		return
 	}
 	var out []string
@@ -452,6 +468,17 @@ func (g *Igor) brief() {
 	} else {
 		out = append(out, "Ingen aftaler i dag.")
 	}
+	news := 0
+	for _, n := range g.s.Notes {
+		if n.Kind == "nyt" && !n.Seen {
+			news++
+		}
+	}
+	if news == 1 {
+		out = append(out, "1 nyhed ligger og venter.")
+	} else if news > 1 {
+		out = append(out, fmt.Sprintf("%d nyheder ligger og venter.", news))
+	}
 	g.say("brev", "Morgenbrev, Mester. "+strings.Join(out, " "))
 }
 
@@ -461,7 +488,7 @@ func (g *Igor) tick() {
 	g.reminders()
 	g.brief()
 	now := g.now()
-	var srv, itm []int
+	var srv, itm, fed []int
 	for _, s := range g.s.Servers {
 		wait := 5 * time.Minute
 		if s.Fails == 1 {
@@ -476,7 +503,21 @@ func (g *Igor) tick() {
 			itm = append(itm, s.ID)
 		}
 	}
+	for _, f := range g.s.Feeds {
+		wait := time.Hour
+		if f.Level == "vent" {
+			wait = 10 * time.Minute
+		}
+		if now.Sub(f.Checked) >= wait {
+			fed = append(fed, f.ID)
+		}
+	}
 	g.mu.Unlock()
+	go func() {
+		for _, id := range fed {
+			g.checkFeed(id)
+		}
+	}()
 	for _, id := range srv {
 		go g.checkServer(id)
 	}

@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os/exec"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 )
@@ -90,7 +91,51 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		g.s.Items = append(g.s.Items, it)
 		go g.checkItem(it.ID)
 		return "Igor går hen og kigger på prisen.", nil
+	case "nyt":
+		p := tidyPage(f("page"))
+		if e := webURL(p); e != nil {
+			return "", errors.New("Skriv en adresse, eller @navn for en YouTube-kanal.")
+		}
+		l := f("level")
+		if !slices.Contains(levels, l) {
+			l = "misc"
+		}
+		if len(f("words")) > 500 {
+			return "", errors.New("Det er for mange ord.")
+		}
+		x := Feed{ID: g.id(), Page: p, Words: f("words"), Level: l}
+		g.s.Feeds = append(g.s.Feeds, x)
+		go g.checkFeed(x.ID)
+		return "Igor går hen og lytter. Han siger til ved det næste nye.", nil
+	case "lyd":
+		if !slices.Contains(levels, f("level")) {
+			return "", errors.New("Det kender Igor ikke.")
+		}
+		for i := range g.s.Feeds {
+			if g.s.Feeds[i].ID == id {
+				g.s.Feeds[i].Level = f("level")
+				if s := map[string]string{"vent": "bung", "pling": "pling", "bawk": "bawk"}[f("level")]; s != "" && g.ring != nil && g.s.Settings.Sound {
+					g.ring(s, g.s.Settings.Volume)
+				}
+			}
+		}
+		return "", nil
+	case "aabn":
+		for i := range g.s.Notes {
+			if n := &g.s.Notes[i]; n.ID == id {
+				n.Seen = true
+				if u := safeLink(n.URL, n.URL); u != "" && g.open != nil {
+					g.open(u)
+				}
+			}
+		}
+		return "", nil
 	case "kig":
+		for _, s := range g.s.Feeds {
+			if g.now().Sub(s.Checked) > time.Minute {
+				go g.checkFeed(s.ID)
+			}
+		}
 		for _, s := range g.s.Servers {
 			go g.checkServer(s.ID)
 		}
@@ -110,6 +155,7 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		n := 0
 		g.s.Servers = drop(g.s.Servers, func(x Server) bool { return x.ID == id }, &n)
 		g.s.Reminders = drop(g.s.Reminders, func(x Reminder) bool { return x.ID == id }, &n)
+		g.s.Feeds = drop(g.s.Feeds, func(x Feed) bool { return x.ID == id }, &n)
 		g.s.Items = drop(g.s.Items, func(x Item) bool { return x.ID == id }, &n)
 		if n == 0 {
 			return "", errors.New("Den var allerede væk.")
@@ -180,9 +226,13 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 			g.s.Settings.Volume = v
 		}
 		if g.ring != nil {
-			g.ring(g.s.Settings.Volume)
+			s := f("sound")
+			if s == "" {
+				s = "bung"
+			}
+			g.ring(s, g.s.Settings.Volume)
 		}
-		return "Bung gung.", nil
+		return map[string]string{"": "Bung gung.", "pling": "Pling.", "bawk": "Bok bok BAWK."}[f("sound")], nil
 	case "prove":
 		if g.s.Settings.Ntfy == "" {
 			return "", errors.New("Der er ingen telefon at sende til endnu.")
@@ -278,7 +328,7 @@ func main() {
 		time.Sleep(20 * time.Second)
 		return
 	}
-	g := &Igor{path: path, s: s, now: time.Now, push: pushNtfy, ring: play}
+	g := &Igor{path: path, s: s, now: time.Now, push: pushNtfy, ring: play, open: openBrowser}
 	go func() {
 		for {
 			g.tick()

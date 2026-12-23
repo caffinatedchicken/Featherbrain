@@ -13,13 +13,13 @@ var playing []byte
 var playLock sync.Mutex
 
 // play returns at once. Windows plays the sound even when the page is closed.
-func play(vol int) {
+func play(sound string, vol int) {
 	if vol <= 0 {
 		return
 	}
 	playLock.Lock()
 	defer playLock.Unlock()
-	wav := makeKlonk(vol)
+	wav := makeSound(sound, vol)
 	const async, noDefault, memory = 1, 2, 4
 	if playSound.Find() == nil {
 		playSound.Call(uintptr(unsafe.Pointer(&wav[0])), 0, async|noDefault|memory)

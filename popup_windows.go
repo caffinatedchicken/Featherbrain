@@ -187,7 +187,11 @@ func (p *popWin) paint() {
 	}
 	write(dc, p.small, under, p.box(10, 293, 310, 313), 0xa5a79f, dtCenter|dtOne)
 	fill(dc, p.later, 0x343944)
-	write(dc, p.small, "Om en time", p.later, 0xece8df, dtCenter|dtOne)
+	left := "Om en time"
+	if p.note.URL != "" {
+		left = "Åbn"
+	}
+	write(dc, p.small, left, p.later, 0xece8df, dtCenter|dtOne)
 	fill(dc, p.done, 0xe5b454)
 	write(dc, p.small, "Set", p.done, 0x16181d, dtCenter|dtOne)
 	pBitBlt.Call(win, 0, 0, uintptr(p.w), uintptr(p.h), dc, 0, 0, 0x00CC0020)
@@ -250,6 +254,9 @@ func (p *popWin) proc(hwnd uintptr, msg uint32, wp, lp uintptr) uintptr {
 			what = "set"
 		} else if p.later.has(x, y) {
 			what = "igen"
+			if p.note.URL != "" {
+				what = "aabn"
+			}
 		}
 		if what != "" && p.visible {
 			p.g.act(what, map[string]string{"id": fmt.Sprint(p.note.ID)})

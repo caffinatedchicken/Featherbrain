@@ -188,7 +188,7 @@ func TestRealFetch(t *testing.T) {
 func TestNudgeOnce(t *testing.T) {
 	g, now := newIgor(t)
 	rings := 0
-	g.ring = func(int) { rings++ }
+	g.ring = func(string, int) { rings++ }
 	step := func(d time.Duration, want int) {
 		t.Helper()
 		*now = now.Add(d)
@@ -261,7 +261,7 @@ func TestSportsNeverCrash(t *testing.T) {
 
 func TestVolume(t *testing.T) {
 	loudest := func(v int) (m int) {
-		w := makeKlonk(v)
+		w := makeSound("bung", v)
 		for i := 44; i < len(w); i += 2 {
 			m = max(m, int(int16(uint16(w[i])|uint16(w[i+1])<<8)))
 		}
@@ -272,7 +272,7 @@ func TestVolume(t *testing.T) {
 	}
 	g, now := newIgor(t)
 	heard := -1
-	g.ring = func(v int) { heard = v }
+	g.ring = func(_ string, v int) { heard = v }
 	g.act("klonk", map[string]string{"volume": "40"})
 	g.act("ops", map[string]string{"sound": "true", "hour": "9"})
 	g.s.Reminders = []Reminder{{901, "te", *now, ""}}
@@ -290,6 +290,128 @@ func TestIgorGetsTired(t *testing.T) {
 	for d, want := range map[time.Duration]int{0: 2, 9 * time.Minute: 2, 10 * time.Minute: 5, 15 * time.Minute: 6, 30 * time.Minute: 7, time.Hour: 8, 23 * time.Hour: 8, 25 * time.Hour: 9} {
 		if got := sceneFor(2, d); got != want {
 			t.Error(d, got, want)
+		}
+	}
+}
+
+func TestReadFeeds(t *testing.T) {
+	atom := `<?xml version="1.0"?><feed xmlns:yt="x" xmlns="http://www.w3.org/2005/Atom"><link rel="self" href="s"/><title>Te-manden</title><entry><id>yt:video:A</id><yt:videoId>A</yt:videoId><title>Ripe &amp; r&#229;</title><link rel="alternate" href="https://www.youtube.com/watch?v=A"/></entry></feed>`
+	rss := "<?xml version=\"1.0\" encoding=\"iso-8859-1\"?><rss><channel><title>Avisen</title><link>https://a.dk</link><item><title><![CDATA[K\xf8d <b>og</b> \xe6g]]></title><link>/x</link><description>om Kimsufi&nbsp;her</description></item><item><title>ond</title><link>javascript:alert(1)</link><guid>2</guid></item></channel></rss>"
+	n, e, err := readFeed("https://y.com/f", []byte(atom))
+	if err != nil || n != "Te-manden" || len(e) != 1 || e[0].title != "Ripe & rå" || e[0].link != "https://www.youtube.com/watch?v=A" || e[0].id != "yt:video:A" {
+		t.Fatal(n, e, err)
+	}
+	n, e, err = readFeed("https://a.dk/rss", []byte(rss))
+	if err != nil || n != "Avisen" || len(e) != 2 || e[0].title != "Kød og æg" || e[0].link != "https://a.dk/x" || !strings.Contains(e[0].text, "Kimsufi") || e[1].link != "" {
+		t.Fatal(n, e, err)
+	}
+	for _, bad := range []string{"", "<html><body>hej</body></html>", "{}"} {
+		if _, _, err := readFeed("https://a.dk", []byte(bad)); err == nil {
+			t.Error(bad)
+		}
+	}
+}
+
+func TestFindAddress(t *testing.T) {
+	id := "UCabcdefghijklmnopqrstuv"
+	for in, want := range map[string]string{
+		"@teamanden":                            "https://www.youtube.com/@teamanden",
+		"https://www.youtube.com/channel/" + id: ytFeed + id,
+		"youtube.com/playlist?list=PL1":         "https://www.youtube.com/feeds/videos.xml?playlist_id=PL1",
+		"version2.dk/rss":                       "https://version2.dk/rss",
+	} {
+		if got := tidyPage(in); got != want {
+			t.Error(in, got)
+		}
+	}
+	if got := findFeed("https://www.youtube.com/@x", `{"externalId":"`+id+`"}`); got != ytFeed+id {
+		t.Error(got)
+	}
+	if got := findFeed("https://a.dk/b/", `<link href="feed.xml" type="application/rss+xml" rel="alternate">`); got != "https://a.dk/b/feed.xml" {
+		t.Error(got)
+	}
+}
+
+func TestWords(t *testing.T) {
+	for _, c := range []struct {
+		w, s string
+		ok   bool
+	}{{"", "hvad som helst", true}, {"yerba, mate", "Ny YERBA i dag", true}, {"AI", "send en mail", false}, {"AI", "ny AI-lov", true}, {"kimsufi", "Kimsufis servere", true}, {"te", "teknik", false},
+		{"yerba, -reklame", "yerba reklame", false}, {"-sport", "nyt om te", true}, {"-sport", "sportsnyt", false}, {"ø", "en ø", true}} {
+		if matches(c.w, c.s) != c.ok {
+			t.Errorf("%+v", c)
+		}
+	}
+}
+
+func TestFeedLevels(t *testing.T) {
+	g, now := newIgor(t)
+	var heard []string
+	g.ring = func(s string, _ int) { heard = append(heard, s) }
+	list := []entry{{"1", "gammel", "https://a.dk/1", ""}}
+	for _, l := range levels {
+		heard = nil
+		g.s.Notes = nil
+		f := &Feed{Level: l}
+		g.feedResult(f, "u", "Kanal", list, nil)
+		if len(g.s.Notes) != 0 {
+			t.Fatal("old things are not news")
+		}
+		two := append([]entry{{"3", "nyest", "https://a.dk/3", ""}, {"2", "ny", "https://a.dk/2", ""}}, list...)
+		g.feedResult(f, "u", "Kanal", two, nil)
+		g.feedResult(f, "u", "Kanal", list, nil)
+		g.feedResult(f, "u", "Kanal", two, nil)
+		want := map[string]string{"vent": "bung", "pling": "pling", "bawk": "bawk", "misc": ""}[l]
+		if len(g.s.Notes) != 2 || g.s.Notes[1].Text != "Kanal: nyest" || strings.Join(heard, ",") != want {
+			t.Fatal(l, g.s.Notes, heard)
+		}
+		n, _, ok := g.waiting()
+		if ok != (l == "vent") {
+			t.Fatal(l, "popup", ok)
+		}
+		if ok {
+			opened := ""
+			g.open = func(u string) { opened = u }
+			g.act("aabn", map[string]string{"id": fmt.Sprint(n.ID)})
+			if opened != "https://a.dk/2" {
+				t.Fatal(opened)
+			}
+		}
+	}
+	// a flood of quiet news must not push out a reminder
+	g.s.Notes = []Note{{ID: 1, Kind: "husk", Text: "te", At: *now}}
+	for i := 0; i < 500; i++ {
+		g.tell(Note{Kind: "nyt", Level: "misc", Text: "x"}, "")
+	}
+	if len(g.s.Notes) != 200 || g.s.Notes[0].Text != "te" {
+		t.Fatal(len(g.s.Notes), g.s.Notes[0])
+	}
+}
+
+func TestFeedOverHTTP(t *testing.T) {
+	items := "<item><title>en</title><guid>1</guid></item>"
+	sv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rss" {
+			fmt.Fprintf(w, "<rss><channel><title>Blad</title>%s</channel></rss>", items)
+			return
+		}
+		w.Write([]byte(`<html><link rel="alternate" type="application/rss+xml" href="/rss">`))
+	}))
+	defer sv.Close()
+	g, _ := newIgor(t)
+	g.s.Feeds = []Feed{{ID: 1, Page: sv.URL, Level: "misc"}}
+	g.checkFeed(1)
+	items = "<item><title>to</title><guid>2</guid></item>" + items
+	g.checkFeed(1)
+	if f := g.s.Feeds[0]; f.Name != "Blad" || f.URL != sv.URL+"/rss" || f.Fails != 0 || len(g.s.Notes) != 1 || g.s.Notes[0].Text != "Blad: to" {
+		t.Fatal(f, g.s.Notes)
+	}
+}
+
+func TestSoundsAreSounds(t *testing.T) {
+	for _, k := range []string{"bung", "pling", "bawk"} {
+		if w := makeSound(k, 100); len(w) < 40000 || string(w[:4]) != "RIFF" {
+			t.Error(k, len(w))
 		}
 	}
 }

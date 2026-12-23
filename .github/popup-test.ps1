@@ -63,5 +63,15 @@ Start-Sleep 2; Shot c1
 foreach ($k in 1..5) { Invoke-RestMethod "$u/api/popop" -Method Post -Body '{}' -Headers @{ 'X-Igor' = '1'; Origin = $u } | Out-Null; Start-Sleep 2; Shot "d$k" }
 Click 233
 Must (-not [W]::IsWindowVisible((Popup))) 'the trial can be closed'
+$p.Kill(); Start-Sleep 1
+@{ next = 9; notes = @(@{ id = 1; at = (Get-Date).ToString('o'); kind = 'nyt'; level = 'vent'; seen = $false; url = "$u/"; text = 'Te-manden: Den store ripe-test' }) } |
+  ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM try\igor-data.json
+$p = Start-Igor; Shot e1; Click 87
+Must ((State).notes[0].seen) 'a video can be opened from the popup'
+foreach ($x in '@kurzgesagt', 'https://www.dr.dk/nyheder/service/feeds/senestenyt') {
+  Invoke-RestMethod "$u/api/nyt" -Method Post -Body (@{ page = $x; level = 'misc'; words = '' } | ConvertTo-Json) -Headers @{ 'X-Igor' = '1'; Origin = $u } | Out-Null
+}
+Start-Sleep 12
+foreach ($f in (State).feeds) { "live: $($f.page) | started $($f.started) | $($f.name) | known $($f.known.Count) | $($f.detail)" }
 Must (-not $p.HasExited) 'Igor is still awake'
 $p.Kill(); Get-Content try\err.txt, try\out.txt

@@ -4,6 +4,7 @@ Ideas, not promises. Nothing here is built yet. No hurry.
 
 ## Next to the desktop
 - Release Watch: tell when a program you follow has a new version
+- Google Calendar through its private read-only address. The note file must be encrypted first
 - More characters: Grog and Brian. They change how things are said, never what is true
 - English
 

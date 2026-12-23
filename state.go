@@ -46,11 +46,13 @@ type Item struct {
 }
 
 type Note struct {
-	ID   int       `json:"id"`
-	At   time.Time `json:"at"`
-	Kind string    `json:"kind"`
-	Text string    `json:"text"`
-	Seen bool      `json:"seen"`
+	ID    int       `json:"id"`
+	At    time.Time `json:"at"`
+	Kind  string    `json:"kind"`
+	Text  string    `json:"text"`
+	URL   string    `json:"url,omitempty"`
+	Level string    `json:"level,omitempty"`
+	Seen  bool      `json:"seen"`
 	// Nudged: an unseen reminder gets one more sound, never two.
 	Nudged bool `json:"nudged"`
 }
@@ -70,6 +72,7 @@ type State struct {
 	Servers   []Server   `json:"servers"`
 	Reminders []Reminder `json:"reminders"`
 	Items     []Item     `json:"items"`
+	Feeds     []Feed     `json:"feeds"`
 	Notes     []Note     `json:"notes"`
 	Settings  Settings   `json:"settings"`
 	LastBrief string     `json:"lastBrief"`

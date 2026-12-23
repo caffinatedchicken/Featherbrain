@@ -2,4 +2,4 @@
 
 package main
 
-func play(int) {}
+func play(string, int) {}

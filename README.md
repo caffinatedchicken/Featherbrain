@@ -18,6 +18,7 @@ The exe is not signed, so Windows may warn or block it. You can build it yoursel
 | **Husk** | Reminders in plain Danish: `læse i aften`, `om 20 min te`, `24/12 kl 9 rødkål` |
 | **Popop** | A reminder counts up at the bottom right until you answer it, while Igor exercises |
 | **Servere** | Looks every 5 minutes. Tells you after two failures in a row |
+| **Nyt** | New videos and articles from the channels and sites you pick, with word filters. Quiet, pling, bawk or popup, chosen for each |
 | **Prisvagt** | Looks twice a day at the products you choose and remembers the price |
 | **Morgenbrev** | One short summary a day, if you want it |
 
@@ -25,7 +26,7 @@ The page is in Danish for now. English is planned.
 
 ## What he does not do
 - He suggests. He never buys, sends mail or changes settings on your computer.
-- No telemetry, no account, no ads. He only contacts the servers and shops you add, and ntfy if you turn it on.
+- No telemetry, no account, no ads. He only contacts the servers, shops, sites and channels you add, and ntfy if you turn it on.
 - There is no AI in him yet.
 - He cannot read the price in every shop. If he cannot, he says so instead of guessing.
 - Prices do not include shipping or customs.
