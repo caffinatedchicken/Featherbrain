@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.4
+- After ten minutes, together with the extra knock, Igor stands right up against the glass with a sign: HALLO?
+
 ## 0.1.3
 - A volume slider, and the knock is clearly louder than before
 - Igor gets tired if you keep him waiting: he catches his breath, finds a chair and some tea, falls asleep, and after a day there are cobwebs

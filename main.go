@@ -161,7 +161,7 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		// asked again while it is up: jump ahead, to see him get tired
 		waited := time.Duration(0)
 		if !g.demo.IsZero() {
-			for _, d := range []time.Duration{12 * time.Minute, 40 * time.Minute, 2 * time.Hour, 50 * time.Hour} {
+			for _, d := range []time.Duration{10 * time.Minute, 17 * time.Minute, 40 * time.Minute, 2 * time.Hour, 50 * time.Hour} {
 				if g.now().Sub(g.demo) < d {
 					waited = d
 					break

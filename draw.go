@@ -182,9 +182,9 @@ var sports = []scene{
 	{"Igor spiller fodbold imens", football}, {"Igor sjipper imens", ropes}, {"Igor løfter vægte imens", weights},
 }
 
-// scenes is the sports, then how he is after 10 minutes, half an hour, an hour and a day.
+// scenes is the sports, then how he is after 10 minutes, a quarter, half an hour, an hour and a day.
 var scenes = append(sports[:len(sports):len(sports)],
-	scene{"Igor puster lige ud", pant}, scene{"Igor har fundet teen", teaTime},
+	scene{"Igor banker på ruden", hallo}, scene{"Igor puster lige ud", pant}, scene{"Igor har fundet teen", teaTime},
 	scene{"Igor hviler øjnene", sleep}, scene{"Igor er her endnu", cobweb})
 
 func sceneFor(sport int, waited time.Duration) int {
@@ -192,14 +192,16 @@ func sceneFor(sport int, waited time.Duration) int {
 	switch {
 	case waited < 10*time.Minute:
 		return sport
-	case waited < 30*time.Minute:
+	case waited < 15*time.Minute:
 		return n
-	case waited < time.Hour:
+	case waited < 30*time.Minute:
 		return n + 1
-	case waited < 24*time.Hour:
+	case waited < time.Hour:
 		return n + 2
+	case waited < 24*time.Hour:
+		return n + 3
 	}
-	return n + 3
+	return n + 4
 }
 
 func pushups(c *canvas, t float64) {
@@ -364,6 +366,58 @@ func weights(c *canvas, t float64) {
 		c.line(4.5, cBeak, pt{bx - s*9, by - 8}, pt{bx - s*9, by + 8})
 		h := at(s*20, 4)
 		c.wing(h, pt{100 + s*32, (h.y + bar) / 2}, pt{100 + s*28, bar - s*w*0.5})
+	}
+}
+
+// hallo: right up against the glass, two knocks, a look, and again.
+func hallo(c *canvas, t float64) {
+	p := math.Mod(t, 2.4)
+	knock := math.Max(math.Exp(-70*(p-0.35)*(p-0.35)), math.Exp(-70*(p-0.8)*(p-0.8)))
+	shake := 0.0
+	if knock > 0.4 {
+		shake = math.Sin(t*90) * knock * 1.6
+	}
+	// the sign
+	tilt := math.Sin(t*2.1) * 0.07
+	s, k := math.Sincos(tilt)
+	sx, sy := 150+shake, 34.0
+	at := func(x, y float64) pt { return pt{sx + x*k - y*s, sy + x*s + y*k} }
+	c.line(4.5, rgb(0x8a6242), at(0, 18), at(0, 84))
+	c.poly([]pt{at(-45, -18), at(45, -18), at(45, 18), at(-45, 18)}, cInk)
+	c.poly([]pt{at(-43, -16), at(43, -16), at(43, 16), at(-43, 16)}, cBody)
+	for i, letter := range [][][]pt{
+		{{{0, 0}, {0, 2}}, {{1, 0}, {1, 2}}, {{0, 1}, {1, 1}}},
+		{{{0, 2}, {0.5, 0}, {1, 2}}, {{0.2, 1.3}, {0.8, 1.3}}},
+		{{{0, 0}, {0, 2}, {1, 2}}},
+		{{{0, 0}, {0, 2}, {1, 2}}},
+		{{{0.5, 0}, {0.1, 0.4}, {0, 1}, {0.1, 1.6}, {0.5, 2}, {0.9, 1.6}, {1, 1}, {0.9, 0.4}, {0.5, 0}}},
+		{{{0, 0.5}, {0.2, 0.05}, {0.8, 0.05}, {1, 0.5}, {0.5, 1}, {0.5, 1.35}}, {{0.5, 2}, {0.5, 2}}},
+	} {
+		for _, stroke := range letter {
+			var q []pt
+			for _, a := range stroke {
+				q = append(q, at(-37+float64(i)*13.2+a.x*8, -9+a.y*9))
+			}
+			c.line(2.6, rgb(0xb23a22), q...)
+		}
+	}
+	// Igor, much closer than usual
+	big := *c
+	big.scale *= 1.75
+	x, y := (62+shake)/1.75, (80-knock*2)/1.75
+	body := big.bird(x, y, -0.05+knock*0.05, 1+knock*0.02, pt{0.1 + knock*0.3, 0.1})
+	from := body(16, 10)
+	big.wing(from, pt{sx/1.75 - 1, 80 / 1.75})
+	// the other wing comes towards the glass, so it grows
+	fist := pt{24 + shake, 78 - knock*20}
+	big.wing(body(-18, 7), pt{fist.x / 1.75, fist.y / 1.75})
+	c.dot(fist.x, fist.y, 11+knock*7, cInk)
+	c.dot(fist.x, fist.y, 9+knock*7, cWing)
+	if knock > 0.45 {
+		for i := 0.0; i < 9; i++ {
+			sn, cs := math.Sincos(i / 9 * 2 * math.Pi)
+			c.line(2, cBeak, pt{fist.x + cs*21, fist.y + sn*21}, pt{fist.x + cs*(23+knock*7), fist.y + sn*(23+knock*7)})
+		}
 	}
 }
 

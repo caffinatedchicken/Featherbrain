@@ -287,7 +287,7 @@ func TestVolume(t *testing.T) {
 }
 
 func TestIgorGetsTired(t *testing.T) {
-	for d, want := range map[time.Duration]int{0: 2, 9 * time.Minute: 2, 10 * time.Minute: 5, 30 * time.Minute: 6, time.Hour: 7, 23 * time.Hour: 7, 25 * time.Hour: 8} {
+	for d, want := range map[time.Duration]int{0: 2, 9 * time.Minute: 2, 10 * time.Minute: 5, 15 * time.Minute: 6, 30 * time.Minute: 7, time.Hour: 8, 23 * time.Hour: 8, 25 * time.Hour: 9} {
 		if got := sceneFor(2, d); got != want {
 			t.Error(d, got, want)
 		}
