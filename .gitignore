@@ -4,3 +4,5 @@ igor-data.json*
 out/
 shots/
 try/
+*.log
+*.pid
