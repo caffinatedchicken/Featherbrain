@@ -21,6 +21,7 @@ type Igor struct {
 	now  func() time.Time
 	busy sync.Map
 	push func(topic, proxy, text string) error
+	ring func()
 }
 
 func (g *Igor) id() int { g.s.Next++; return g.s.Next }
@@ -37,6 +38,14 @@ func (g *Igor) say(kind, text string) {
 	g.s.Notes = append(g.s.Notes, Note{ID: g.id(), At: g.now(), Kind: kind, Text: text})
 	if n := len(g.s.Notes); n > 200 {
 		g.s.Notes = g.s.Notes[n-200:]
+	}
+	g.call(text)
+}
+
+// call makes the sound and tells the phone, if they are turned on.
+func (g *Igor) call(text string) {
+	if g.s.Settings.Sound && g.ring != nil {
+		g.ring()
 	}
 	if t := g.s.Settings.Ntfy; t != "" && g.push != nil {
 		p := g.s.Settings.Proxy
@@ -350,6 +359,26 @@ func (g *Igor) reminders() {
 	}
 }
 
+// nudge: a reminder nobody has seen after ten minutes gets one more knock.
+func (g *Igor) nudge() {
+	now := g.now()
+	var texts []string
+	for i := range g.s.Notes {
+		n := &g.s.Notes[i]
+		if n.Kind != "husk" || n.Seen || n.Nudged || now.Sub(n.At) < 10*time.Minute {
+			continue
+		}
+		n.Nudged = true
+		if now.Sub(n.At) < 2*time.Hour { // older than that: Igor slept, let it lie
+			texts = append(texts, strings.TrimPrefix(n.Text, "Mester ville huske: "))
+		}
+	}
+	if len(texts) > 0 {
+		g.call("Bare et lille prik, Mester: " + strings.Join(texts, " · "))
+		g.persist()
+	}
+}
+
 func (g *Igor) brief() {
 	now := g.now()
 	day := now.Format("2006-01-02")
@@ -389,6 +418,7 @@ func (g *Igor) brief() {
 
 func (g *Igor) tick() {
 	g.mu.Lock()
+	g.nudge()
 	g.reminders()
 	g.brief()
 	now := g.now()

@@ -20,6 +20,7 @@ ul{list-style:none;margin:12px 0 0;padding:0}li{display:flex;gap:12px;align-item
 li:last-child{padding-bottom:0}li>div{flex:1;min-width:0;overflow-wrap:anywhere}li button{padding:4px 10px;font-size:15px;flex:none}
 small{display:block;color:var(--dim);font-size:15px}.oppe{color:var(--good)}.nede{color:var(--bad)}
 .empty{color:var(--dim);margin:12px 0 0}li.old{color:var(--dim)}li svg{flex:none}
+#notes li.wait{background:var(--bg);border:2px solid var(--gold);border-radius:8px;padding:12px;margin-bottom:8px;font-size:19px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:10px}.top h2{margin:0}
 #msg{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:8px;max-width:92vw}#msg:empty{display:none}
 label{display:block;margin:12px 0 4px}label.row{display:flex;gap:8px;align-items:center}summary{cursor:pointer;font-weight:600;font-size:19px}
@@ -35,6 +36,7 @@ label{display:block;margin:12px 0 4px}label.row{display:flex;gap:8px;align-items
 <section><h2>Prisvagt</h2><form data-do="pris"><input type="text" name="url" aria-label="Link til varen" placeholder="Link til varen" autocomplete="off"><input type="text" name="target" inputmode="decimal" aria-label="Sig til under denne pris" placeholder="Sig til under (valgfrit)" autocomplete="off"><button class="go">Hold øje</button></form><ul id="items"></ul></section>
 <section><details><summary>Indstillinger</summary><form id="ops">
 <label class="row"><input type="checkbox" name="morning"> Morgenbrev én gang om dagen, fra kl. <input type="number" name="hour" min="0" max="23" aria-label="Time for morgenbrev"></label>
+<label class="row"><input type="checkbox" name="sound"> Klonk, når Igor siger noget <button type="button" id="klonk">Hør det</button></label>
 <label for="n">Telefon (ntfy)</label><input type="text" id="n" name="ntfy" placeholder="https://ntfy.sh/et-langt-hemmeligt-navn" autocomplete="off"><small>Alle, der kender navnet, kan læse beskederne. Vælg noget langt, eller brug din egen server. Tomt betyder, at intet sendes.</small>
 <label for="p">Proxy</label><input type="text" id="p" name="proxy" placeholder="socks5://127.0.0.1:3686" autocomplete="off"><small>Så går Igors opslag gennem Cluckify. Undtagelse: server.dk:22 bliver altid tjekket direkte.</small>
 <div class="btns"><button class="go">Gem</button><button type="button" id="ding">Prøv telefonen</button><button type="button" id="bell">Beskeder på skærmen</button></div></form></details></section>
@@ -54,19 +56,19 @@ function list(id,rows,empty,f){const u=$(id);u.replaceChildren(...rows.map(f));l
 function row(main,sub,cls){const li=el('li'),d=el('div',main);if(sub){d.append(el('small',sub,cls))}li.append(d);return li}
 function spark(h){const n='http://www.w3.org/2000/svg',s=document.createElementNS(n,'svg');s.setAttribute('width',90);s.setAttribute('height',30);s.setAttribute('aria-hidden','true');const v=h.slice(-60).map(p=>p.price),a=Math.min(...v),b=Math.max(...v),l=document.createElementNS(n,'polyline');l.setAttribute('points',v.map((p,i)=>(3+i*84/(v.length-1))+','+(b==a?15:26-(p-a)/(b-a)*22)).join(' '));l.setAttribute('fill','none');l.setAttribute('stroke','currentColor');l.setAttribute('stroke-width','2');s.append(l);return s}
 async function draw(){let s;try{s=await(await fetch('/api/state')).json()}catch{$('#mood').textContent='Igor sover. Start ham igen, så er han her.';return}
- const notes=(s.notes||[]).slice().reverse(),un=notes.filter(n=>!n.seen).length,down=(s.servers||[]).filter(x=>x.state=='nede').length;
+ const waits=n=>n.kind=='husk'&&!n.seen,all=(s.notes||[]).slice().reverse(),notes=[...all.filter(waits),...all.filter(n=>!waits(n))],un=notes.filter(n=>!n.seen).length,down=(s.servers||[]).filter(x=>x.state=='nede').length;
  document.title=(un?'('+un+') ':'')+'Igor';
  $('#mood').textContent=down?'Mester bør se på serverne.':un?'Igor har noget på hjerte.':'Alt er roligt, Mester.';
  $('#seen').hidden=!un;
- const top=notes.length?notes[0].id:0;if(maxNote!==null&&window.Notification&&Notification.permission=='granted')notes.filter(n=>n.id>maxNote).forEach(n=>new Notification('Igor',{body:n.text}));maxNote=top;
- list('#notes',notes.slice(0,12),'Ingenting. Igor står bare her.',n=>{const li=row(n.text,when(n.at));if(n.seen)li.className='old';else{if(n.kind=='husk')li.append(btn('Om en time',()=>act('igen',{id:''+n.id})));li.append(btn('Set',()=>act('set',{id:''+n.id})))}return li});
+ const top=all.length?all[0].id:0;if(maxNote!==null&&window.Notification&&Notification.permission=='granted')notes.filter(n=>n.id>maxNote).forEach(n=>new Notification('Igor',{body:n.text}));maxNote=top;
+ list('#notes',notes.slice(0,Math.max(12,all.filter(waits).length)),'Ingenting. Igor står bare her.',n=>{const li=row(n.text,when(n.at));if(waits(n))li.className='wait';if(n.seen)li.className='old';else{if(n.kind=='husk')li.append(btn('Om en time',()=>act('igen',{id:''+n.id})));li.append(btn('Set',()=>act('set',{id:''+n.id})))}return li});
  list('#reminders',(s.reminders||[]).slice().sort((a,b)=>new Date(a.at)-new Date(b.at)),'Intet at huske lige nu.',r=>{const li=row(r.text,when(r.at)+(r.repeat=='dag'?', hver dag':r.repeat=='uge'?', hver uge':''));li.append(btn('Glem',()=>act('slet',{id:''+r.id}),'Glem '+r.text));return li});
  list('#servers',s.servers||[],'Ingen servere endnu.',x=>{let t=x.state=='nede'?'Nede: '+x.detail:x.fails?'Svarede ikke, Igor prøver igen om lidt: '+x.detail:x.state?'Oppe, '+x.detail:'Igor er på vej derhen';if(!zero(x.expires))t+='. Certifikat til '+new Date(x.expires).toLocaleDateString('da-DK');const li=row(x.name,t,x.state=='nede'?'nede':x.state=='oppe'&&!x.fails?'oppe':'');li.append(btn('Slip',()=>act('slet',{id:''+x.id}),'Hold op med '+x.name));return li});
  list('#items',s.items||[],'Ingen varer endnu.',x=>{const h=x.history||[],p=h.length?h[h.length-1].price:null,lo=h.length?Math.min(...h.map(q=>q.price)):0;let t=p==null?(x.detail||'Igor er på vej derhen'):kr(p,x.currency)+(h.length>1?', lavest set '+kr(lo,x.currency):'')+(x.target?', din grænse '+kr(x.target,x.currency):'')+(x.detail?'. '+x.detail:'');const li=row('',t,x.detail?'nede':'');const a=el('a',x.name||x.url);a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';a.style.color='inherit';li.firstChild.prepend(a);if(h.length>1)li.append(spark(h));li.append(btn('Slip',()=>act('slet',{id:''+x.id}),'Hold op med '+(x.name||x.url)));return li});
- if(!opsLoaded){const f=$('#ops');f.morning.checked=s.settings.morning;f.hour.value=s.settings.hour;f.ntfy.value=s.settings.ntfy;f.proxy.value=s.settings.proxy;opsLoaded=true}}
+ if(!opsLoaded){const f=$('#ops');f.morning.checked=s.settings.morning;f.hour.value=s.settings.hour;f.sound.checked=s.settings.sound;f.ntfy.value=s.settings.ntfy;f.proxy.value=s.settings.proxy;opsLoaded=true}}
 document.querySelectorAll('form[data-do]').forEach(f=>f.onsubmit=async e=>{e.preventDefault();if(await act(f.dataset.do,Object.fromEntries(new FormData(f))))f.reset()});
-$('#ops').onsubmit=e=>{e.preventDefault();const f=e.target;act('ops',{morning:''+f.morning.checked,hour:f.hour.value,ntfy:f.ntfy.value,proxy:f.proxy.value})};
-$('#seen').onclick=()=>act('set',{id:'0'});$('#round').onclick=()=>act('kig');$('#ding').onclick=()=>act('prove');
+$('#ops').onsubmit=e=>{e.preventDefault();const f=e.target;act('ops',{morning:''+f.morning.checked,sound:''+f.sound.checked,hour:f.hour.value,ntfy:f.ntfy.value,proxy:f.proxy.value})};
+$('#seen').onclick=()=>act('set',{id:'0'});$('#klonk').onclick=()=>act('klonk');$('#round').onclick=()=>act('kig');$('#ding').onclick=()=>act('prove');
 $('#bell').onclick=async()=>toast(window.Notification&&await Notification.requestPermission()=='granted'?'Så siger Igor til, mens siden er åben.':'Browseren sagde nej.');
 draw();setInterval(()=>{const a=document.activeElement;if(!(a&&a.closest&&a.closest('li')))draw()},5000);
 </script></body></html>

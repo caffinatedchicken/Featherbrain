@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+Found in the first test: a reminder came on time, and nobody noticed.
+- Igor knocks (klonk) when he says something, also when the page is closed. Can be turned off
+- Reminders you have not seen stay on top, with a frame around them
+- After ten minutes an unseen reminder gets one more knock. Only one. Igor does not nag
+
 ## 0.1.0
 First version. Igor can:
 - watch servers (web address or `host:port`) and tell you after two failed looks in a row, and when a certificate is about to expire

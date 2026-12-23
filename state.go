@@ -51,6 +51,8 @@ type Note struct {
 	Kind string    `json:"kind"`
 	Text string    `json:"text"`
 	Seen bool      `json:"seen"`
+	// Nudged: an unseen reminder gets one more sound, never two.
+	Nudged bool `json:"nudged"`
 }
 
 type Settings struct {
@@ -58,6 +60,7 @@ type Settings struct {
 	Hour    int    `json:"hour"`
 	Ntfy    string `json:"ntfy"`
 	Proxy   string `json:"proxy"`
+	Sound   bool   `json:"sound"`
 }
 
 type State struct {
@@ -88,7 +91,7 @@ func dataPath() string {
 }
 
 func load(path string) (State, error) {
-	s := State{Next: 1, Settings: Settings{Morning: true, Hour: 9}}
+	s := State{Next: 1, Settings: Settings{Morning: true, Hour: 9, Sound: true}}
 	b, e := os.ReadFile(path)
 	if os.IsNotExist(e) || e == nil && len(b) == 0 {
 		return s, nil

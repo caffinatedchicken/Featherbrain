@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -180,5 +181,42 @@ func TestRealFetch(t *testing.T) {
 	up = false
 	if _, _, e := probe("", sv.URL); e == nil {
 		t.Fatal("503 is not up")
+	}
+}
+
+func TestNudgeOnce(t *testing.T) {
+	g, now := newIgor(t)
+	rings := 0
+	g.ring = func() { rings++ }
+	step := func(d time.Duration, want int) {
+		t.Helper()
+		*now = now.Add(d)
+		g.nudge()
+		g.reminders()
+		if rings != want {
+			t.Fatalf("%d knocks, want %d", rings, want)
+		}
+	}
+	g.s.Reminders = []Reminder{{1, "te", now.Add(time.Minute), ""}}
+	step(0, 0)
+	step(time.Minute, 1)
+	step(9*time.Minute, 1)
+	step(time.Minute, 2)
+	step(time.Hour, 2)
+	g.s.Reminders = []Reminder{{2, "mate", now.Add(time.Minute), ""}}
+	step(time.Minute, 3)
+	g.act("set", map[string]string{"id": "0"})
+	step(time.Hour, 3)
+	g.s.Settings.Sound = false
+	g.s.Reminders = []Reminder{{3, "bog", now.Add(time.Minute), ""}}
+	step(time.Minute, 3)
+}
+
+func TestOldFileGetsSound(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "s.json")
+	os.WriteFile(p, []byte(`{"next":5,"settings":{"morning":false,"hour":7,"ntfy":"","proxy":""}}`), 0600)
+	s, e := load(p)
+	if e != nil || !s.Settings.Sound || s.Settings.Morning || s.Settings.Hour != 7 {
+		t.Fatalf("%+v %v", s.Settings, e)
 	}
 }

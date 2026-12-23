@@ -132,7 +132,7 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		}
 		return "", errors.New("Den kunne Igor ikke finde.")
 	case "ops":
-		st := Settings{Morning: in["morning"] == "true", Hour: 9, Ntfy: f("ntfy"), Proxy: f("proxy")}
+		st := Settings{Morning: in["morning"] == "true", Hour: 9, Ntfy: f("ntfy"), Proxy: f("proxy"), Sound: in["sound"] == "true"}
 		fmt.Sscan(in["hour"], &st.Hour)
 		if st.Hour < 0 || st.Hour > 23 {
 			return "", errors.New("Timen skal være mellem 0 og 23.")
@@ -150,6 +150,11 @@ func (g *Igor) act(what string, in map[string]string) (string, error) {
 		}
 		g.s.Settings = st
 		return "Gemt.", nil
+	case "klonk":
+		if g.ring != nil {
+			g.ring()
+		}
+		return "Klonk.", nil
 	case "prove":
 		if g.s.Settings.Ntfy == "" {
 			return "", errors.New("Der er ingen telefon at sende til endnu.")
@@ -245,7 +250,7 @@ func main() {
 		time.Sleep(20 * time.Second)
 		return
 	}
-	g := &Igor{path: path, s: s, now: time.Now, push: pushNtfy}
+	g := &Igor{path: path, s: s, now: time.Now, push: pushNtfy, ring: play}
 	go func() {
 		for {
 			g.tick()
